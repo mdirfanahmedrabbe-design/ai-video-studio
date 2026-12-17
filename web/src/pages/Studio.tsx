@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 import { isBrowserMode } from '../lib/mode'
-import { createProject, createJob, runJob, resumeJob, getProject, applyChatEdit, renderProjectVideo } from '../lib/browserStudio'
+import { createProject, createJob, runJob, resumeJob, getProject, applyChatEdit, renderProjectVideo, updateProject } from '../lib/browserStudio'
+import { generateScenesAI } from '../lib/sceneGen'
+import { listKeys, getConsent } from '../lib/browserKeys'
 
 
 const STEPS = ['research','fact_check','script','scene_plan','media','voice','overlays','edit','quality_check','render']
@@ -31,6 +33,18 @@ export default function Studio() {
       try {
         const p = createProject({ topic, length_minutes: minutes, aspect_ratio: aspect, language: 'bn', prompt: instructions })
         setProjectId(p.id); setProject(p); setScenes(p.scenes)
+        try {
+          const consent = getConsent()
+          const keys = listKeys()
+          const gk = consent && keys.length ? keys[0].api_key : null
+          const aiScenes = await generateScenesAI(topic, minutes, aspect, instructions, gk, consent)
+          p.scenes = aiScenes
+          updateProject(p)
+          setProject({ ...p }); setScenes([...aiScenes])
+          setMsg('AI দৃশ্য তৈরি হয়েছে।')
+        } catch (e: any) {
+          setMsg('AI মডেল এখন কাজ করেনি; টেমপ্লেট দৃশ্য ব্যবহার করা হয়েছে। ' + (e?.message || ''))
+        }
         const j = createJob(p.id); setJobId(j.id)
         await runJob(j.id, (jj) => setJob({ ...jj }))
       } catch (e: any) { setMsg(e.message || 'ত্রুটি') }
