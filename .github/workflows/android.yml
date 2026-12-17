@@ -10,7 +10,7 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: cd web && npm ci && npm run build
+      - run: cd web && npm install && npm run build
       - run: cd web && npx cap add android && npx cap sync android
       - run: cd web/android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
