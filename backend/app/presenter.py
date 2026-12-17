@@ -1,6 +1,6 @@
 """Permanent presenter profile.
 
-The presenter is an original AI studio host ("Tara" / "তারা") — not a real
+The presenter is an original AI studio host ("Chhaya" / "ছায়া") — not a real
 person and not an existing channel character. The profile is saved once per
 owner and reused across every project. Changing Gemini keys or models never
 touches this profile; the pipeline always reads the voice settings from here
