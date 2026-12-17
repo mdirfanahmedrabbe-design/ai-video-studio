@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
+import { isBrowserMode } from '../lib/mode'
+import { createProject, createJob, runJob, resumeJob, getProject, applyChatEdit, renderProjectVideo } from '../lib/browserStudio'
+
 
 const STEPS = ['research','fact_check','script','scene_plan','media','voice','overlays','edit','quality_check','render']
-const BN_STEPS: Record<string,string> = {
-  research:'গবেষণা', fact_check:'তথ্য যাচাই', script:'স্ক্রিপ্ট', scene_plan:'দৃশ্য পরিকল্পনা',
-  media:'মিডিয়া', voice:'ভয়েস', overlays:'ওভারলে', edit:'সম্পাদনা', quality_check:'গুণমান যাচাই', render:'রেন্ডার'
-}
+const BN_STEPS: Record<string,string> = {research:'গবেষণা',fact_check:'তথ্য যাচাই',script:'স্ক্রিপ্ট',scene_plan:'দৃশ্য পরিকল্পনা',media:'মিডিয়া',voice:'ভয়েস',overlays:'ওভারলে',edit:'সম্পাদনা',quality_check:'গুণমান যাচাই',render:'রেন্ডার'}
 const BACKEND_NOTE = 'ব্যাকএন্ড সার্ভার ছাড়া রেন্ডার, TTS, কী সংরক্ষণ ও জব চালানো যাবে না; পাতার বিষয়বস্তু এখানে দেখতে পারেন।'
 
 export default function Studio() {
+  const browser = isBrowserMode()
   const [topic, setTopic] = useState('সমুদ্রের গভীরতা')
   const [minutes, setMinutes] = useState(1)
   const [aspect, setAspect] = useState('16:9')
   const [instructions, setInstructions] = useState('')
   const [projectId, setProjectId] = useState<string | null>(null)
+  const [project, setProject] = useState<any>(null)
   const [jobId, setJobId] = useState<string | null>(null)
   const [job, setJob] = useState<any>(null)
   const [msg, setMsg] = useState('')
@@ -21,16 +23,24 @@ export default function Studio() {
   const [chatMsg, setChatMsg] = useState('')
   const [scenes, setScenes] = useState<any[]>([])
   const [renderUrl, setRenderUrl] = useState<string | null>(null)
+  const [rendering, setRendering] = useState(false)
 
   async function createAndRun() {
     setMsg('')
+    if (browser) {
+      try {
+        const p = createProject({ topic, length_minutes: minutes, aspect_ratio: aspect, language: 'bn', prompt: instructions })
+        setProjectId(p.id); setProject(p); setScenes(p.scenes)
+        const j = createJob(p.id); setJobId(j.id)
+        await runJob(j.id, (jj) => setJob({ ...jj }))
+      } catch (e: any) { setMsg(e.message || 'ত্রুটি') }
+      return
+    }
     try {
       const p = await api('/v1/projects', { method: 'POST', body: JSON.stringify({ topic, length_minutes: minutes, aspect_ratio: aspect, language: 'bn', prompt: instructions }) })
-      setProjectId(p.id)
-      setScenes(p.data?.scenes || [])
+      setProjectId(p.id); setProject(p); setScenes(p.data?.scenes || [])
       const j = await api(`/v1/projects/${p.id}/jobs`, { method: 'POST', body: JSON.stringify({ action: 'run' }) })
-      setJobId(j.id)
-      poll(j.id)
+      setJobId(j.id); poll(j.id)
     } catch (e: any) { setMsg(e.message || BACKEND_NOTE) }
   }
 
@@ -49,18 +59,35 @@ export default function Studio() {
 
   async function resume() {
     if (!jobId) return
+    if (browser) { await resumeJob(jobId, (jj) => setJob({ ...jj })); return }
     try { await api(`/v1/jobs/${jobId}/resume`, { method: 'POST' }); poll(jobId) }
     catch (e: any) { setMsg(e.message || BACKEND_NOTE) }
   }
 
   async function sendEdit() {
     if (!projectId || !chatMsg) return
+    if (browser) {
+      try {
+        const p = getProject(projectId)!; const r = applyChatEdit(p, chatMsg)
+        setProject(p); setScenes([...p.scenes]); setReply(r.reply); setChatMsg('')
+      } catch (e: any) { setReply(e.message || 'ত্রুটি') }
+      return
+    }
     try {
       const r = await api(`/v1/projects/${projectId}/chat`, { method: 'POST', body: JSON.stringify({ message: chatMsg }) })
-      setReply(r.reply || '')
-      setChatMsg('')
+      setReply(r.reply || ''); setChatMsg('')
       if (r.data?.scenes) setScenes(r.data.scenes)
     } catch (e: any) { setReply(e.message || BACKEND_NOTE) }
+  }
+
+  async function doRender() {
+    if (!project || rendering) return
+    setRendering(true)
+    try {
+      const url = await renderProjectVideo(project, () => {})
+      setRenderUrl(url)
+    } catch (e: any) { setMsg(e.message || 'রেন্ডার ব্যর্থ') }
+    finally { setRendering(false) }
   }
 
   return (
@@ -68,7 +95,7 @@ export default function Studio() {
       <h2>স্টুডিও</h2>
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}>
         <img src="/ai-video-studio/presenter.jpg" alt="ছায়া" style={{width:60,height:80,objectFit:'cover',borderRadius:8}} />
-        <div style={{color:'#888',fontSize:13}}>স্থায়ী উপস্থাপক: ছায়া (Chhaya)</div>
+        <div style={{color:'#888',fontSize:13}}>স্থায়ী উপস্থাপক: ছায়া (Chhaya) {browser ? '— ব্রাউজার মোড' : ''}</div>
       </div>
       {msg && <div className="card" style={{ color: '#f88' }}>{msg}</div>}
       <div className="card">
@@ -104,13 +131,6 @@ export default function Studio() {
         </div>
       )}
 
-      {renderUrl && (
-        <div className="card">
-          <h3>রেন্ডার আউটপুট</h3>
-          <video src={renderUrl} controls style={{width:'100%',maxHeight:400}} />
-        </div>
-      )}
-
       {scenes.length > 0 && (
         <div className="card">
           <h3>দৃশ্য তালিকা ({scenes.length})</h3>
@@ -126,19 +146,31 @@ export default function Studio() {
         </div>
       )}
 
+      {browser && scenes.length > 0 && (
+        <div className="card">
+          <button onClick={doRender} disabled={rendering}>{rendering ? 'রেন্ডার হচ্ছে...' : 'ভিডিও রেন্ডার করুন (WebM)'}</button>
+          <div style={{fontSize:12,color:'#888',marginTop:6}}>ব্রাউজারে canvas + MediaRecorder দিয়ে ভিডিও তৈরি হবে।</div>
+        </div>
+      )}
+
+      {renderUrl && (
+        <div className="card">
+          <h3>রেন্ডার আউটপুট</h3>
+          <video src={renderUrl} controls style={{width:'100%',maxHeight:400}} />
+          <a href={renderUrl} download="studio.webm" style={{display:'inline-block',marginTop:8}}>ডাউনলোড</a>
+        </div>
+      )}
+
       {projectId && (
         <div className="card">
           <h3>চ্যাট সম্পাদনা (Chat Edit)</h3>
           <textarea value={chatMsg} onChange={e => setChatMsg(e.target.value)} placeholder="scene 3 replace, scene 4 সরাও, ভয়েস ৫% ধীর করো, এই সংখ্যাটাকে অ্যানিমেটেড কাউন্টার..." rows={2} />
           <button onClick={sendEdit}>পাঠান</button>
           {reply && <div style={{marginTop:8,color:'#4f4',fontSize:13}}>{reply}</div>}
-          <div style={{marginTop:8,color:'#888',fontSize:11}}>
-            উদাহরণ: "scene 3 replace", "scene 4 সরাও, বাকি সব অপরিবর্তিত রাখো", "ভয়েস ৫% ধীর করো", "এই সংখ্যাটাকে অ্যানিমেটেড কাউন্টার হিসেবে দেখাও"
-          </div>
         </div>
       )}
 
-      <div className="card" style={{ color: '#888', fontSize: 13 }}>{BACKEND_NOTE}</div>
+      {!browser && <div className="card" style={{ color: '#888', fontSize: 13 }}>{BACKEND_NOTE}</div>}
     </div>
   )
 }
