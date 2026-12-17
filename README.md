@@ -1,27 +1,41 @@
 # AI Video Production Studio
 
-Bengali-first, chat-first AI video production studio. Backend: FastAPI + SQLite/PostgreSQL. Frontend: React + Vite + TypeScript PWA.
+Bengali-first AI video production studio. Backend (FastAPI) + React/Vite PWA frontend.
 
-## Run backend
+## Features
+- 10-step pipeline: research, fact check, script, scene plan, media, voice, overlays, edit, quality check, render.
+- Gemini key manager with multiple keys, cooldowns, per-agent model selection, paid-tier consent.
+- Free Bangla TTS via Google Translate TTS (bn-BD, female voice only).
+- Presenter "ছায়া" (black hooded faceless) — permanent voice id.
+- Chat edit commands: replace/remove scene, voice speed, animated counter, quote card.
+- 100+ built-in skills (text animation, QC, overlays, etc.).
+- MCP server exposing studio tools; Composio/Google Drive/Dropbox connectors (need credentials).
+
+## Routes (frontend, HashRouter)
+- / (Studio)
+- /keys (Keys)
+- /skills (Skills)
+- /media (Media)
+- /integrations (Integrations)
+
+## Run (backend)
+```
 cd backend
-python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+STUDIO_OFFLINE=1 STUDIO_WORKER_AUTOSTART=0 STUDIO_TTS_ENABLED=0 python -m uvicorn app.main:app --reload
+```
 
-## Run frontend
+## Run (frontend)
+```
 cd web
-npm install
+npm ci
+npm run build
 npm run dev
-
-## Tests
-cd backend
-STUDIO_OFFLINE=1 STUDIO_WORKER_AUTOSTART=0 STUDIO_TTS_ENABLED=0 python -m pytest -q
-
-## Docker
-docker compose up -d
+```
 
 ## Honest limits
-- Free Bangla TTS has only one voice (Google Translate TTS bn).
-- Realistic AI video/photo generation is not free; studio uses free stock media + original generated 2D scenes.
-- Free fallback pool is not unlimited; respects each provider quota.
-- Android APK workflow requires GitHub Actions and signing secrets.
+- Frontend is a thin English skeleton: Studio has topic/minutes/aspect only; Keys/Skills/Media/Integrations are small.
+- Missing UI: chat edit panel, overlays editor, media license UI, render preview, scene thumbnails, animated counter preview.
+- Backend required for render, TTS, key storage, jobs.
+- Free TTS: only Google Translate TTS bn-BD female voice.
+- No real AI video generation (realistic_ai_video_free=false).
