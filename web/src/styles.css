@@ -1,11 +1,22 @@
+:root { --bg:#0b1e3a; --card:#111827; --text:#e5e7eb; --accent:#3b82f6; --danger:#ef4444; --ok:#22c55e; }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #0b1220; color: #e6eef8; }
-.app { display: flex; flex-direction: column; min-height: 100vh; }
-.nav { display: flex; gap: 12px; padding: 12px 16px; background: #111827; }
-.nav a { color: #93c5fd; text-decoration: none; }
-main { padding: 16px; flex: 1; }
-.card { background: #1f2937; border-radius: 8px; padding: 12px; margin: 8px 0; }
-button { cursor: pointer; }
-input, textarea, select { background: #111827; color: #e6eef8; border: 1px solid #374151; padding: 6px; border-radius: 4px; width: 100%; }
-.row { display: flex; gap: 8px; }
-.col { flex: 1; }
+body { margin:0; font-family:'Noto Sans Bengali','Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); }
+.app { display:flex; flex-direction:column; min-height:100vh; }
+.nav { display:flex; flex-wrap:wrap; gap:6px; padding:10px; background:#0f172a; align-items:center; position:sticky; top:0; z-index:10; }
+.nav a { color:var(--text); text-decoration:none; padding:6px 10px; border-radius:6px; font-size:14px; }
+.nav a:hover { background:#1e293b; }
+main { flex:1; padding:12px; max-width:900px; margin:0 auto; width:100%; }
+.card { background:var(--card); border-radius:10px; padding:12px; margin-bottom:12px; }
+.card h2, .card h3, .card h4 { margin-top:0; }
+input, textarea, select { width:100%; padding:8px; margin:4px 0 8px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:var(--text); font-family:inherit; font-size:14px; }
+button { padding:8px 14px; border-radius:6px; border:none; background:var(--accent); color:#fff; cursor:pointer; font-family:inherit; font-size:14px; }
+button:disabled { opacity:0.5; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.row > * { flex:1; min-width:80px; }
+@media (max-width:600px) {
+  .nav { font-size:12px; }
+  .nav a { padding:4px 6px; font-size:12px; }
+  main { padding:8px; }
+  .card { padding:10px; }
+}
+img { max-width:100%; }
