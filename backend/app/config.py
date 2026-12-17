@@ -77,6 +77,7 @@ class Settings:
         ]
         self.max_background_workers = int(os.environ.get("STUDIO_WORKERS", "2"))
         self.worker_autostart = _bool("STUDIO_WORKER_AUTOSTART", True)
+        # Free model endpoints (keyless). Overridable so the owner can swap them.
         self.pollinations_text_url = os.environ.get(
             "POLLINATIONS_TEXT_URL", "https://text.pollinations.ai/openai"
         )
@@ -104,6 +105,8 @@ class Settings:
         self.wiki_user_agent = os.environ.get(
             "STUDIO_WIKI_USER_AGENT", "AIVideoProductionStudio/1.0 (personal studio; contact: owner)"
         )
+        # Integration credentials (all optional; connections are reported as
+        # "needs_credentials" until the owner provides them).
         self.google_client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
         self.google_client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "")
         self.dropbox_app_key = os.environ.get("DROPBOX_APP_KEY", "")
