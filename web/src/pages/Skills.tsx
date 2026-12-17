@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
 
+const BACKEND_NOTE = 'ব্যাকএন্ড সার্ভার ছাড়া স্কিল তালিকা, চালানো ও ইম্পোর্ট করা যাবে না; পাতার বিষয়বস্তু এখানে দেখতে পারেন।'
+
 export default function Skills() {
   const [list, setList] = useState<any[]>([])
   const [q, setQ] = useState('')
@@ -8,23 +10,30 @@ export default function Skills() {
   const [msg, setMsg] = useState('')
 
   async function load() {
-    const d = await api('/v1/skills' + (q ? `?q=${encodeURIComponent(q)}` : ''))
-    setList(d.skills || d.items || d || [])
+    try {
+      const d = await api('/v1/skills' + (q ? `?q=${encodeURIComponent(q)}` : ''))
+      setList(d.skills || d.items || d || [])
+      setMsg('')
+    } catch (e: any) {
+      setList([])
+      setMsg(e.message || BACKEND_NOTE)
+    }
   }
   useEffect(() => { load() }, [q])
 
   async function toggle(id: string, enabled: boolean) {
-    await api(`/v1/skills/${id}/toggle`, { method: 'POST', body: JSON.stringify({ enabled }) }); load()
+    try { await api(`/v1/skills/${id}/toggle`, { method: 'POST', body: JSON.stringify({ enabled }) }); load() }
+    catch (e: any) { setMsg(e.message || BACKEND_NOTE) }
   }
   async function run(id: string) {
-    const r = await api(`/v1/skills/${id}/run`, { method: 'POST', body: JSON.stringify({ inputs: {} }) })
-    setMsg(JSON.stringify(r))
+    try { const r = await api(`/v1/skills/${id}/run`, { method: 'POST', body: JSON.stringify({ inputs: {} }) }); setMsg(JSON.stringify(r)) }
+    catch (e: any) { setMsg(e.message || BACKEND_NOTE) }
   }
   async function addCustom() {
     try {
       await api('/v1/skills/custom', { method: 'POST', body: JSON.stringify({ manifest: JSON.parse(manifest), enabled: true }) })
       setMsg('added'); load()
-    } catch (e: any) { setMsg(e.message) }
+    } catch (e: any) { setMsg(e.message || BACKEND_NOTE) }
   }
 
   return (
@@ -44,6 +53,7 @@ export default function Skills() {
           <button onClick={() => run(s.id)}>Test</button>
         </div>
       ))}
+      <div className="card" style={{ color: '#888', fontSize: 13 }}>{BACKEND_NOTE}</div>
     </div>
   )
 }

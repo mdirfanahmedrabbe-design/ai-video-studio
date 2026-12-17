@@ -8,7 +8,7 @@ export async function api(path: string, opts: RequestInit = {}) {
       headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }
     })
   } catch (err) {
-    throw new Error('ব্যাকএন্ড সার্ভারে সংযোগ পাওয়া যাচ্ছে না। রেন্ডার, TTS, কী সংরক্ষণ ও জব চালানোর জন্য ব্যাকএন্ড প্রয়োজন। স্টুডিও, স্কিল ও উপস্থাপক আপনি এখানে পরিদর্শন করতে পারেন।')
+    throw new Error('ব্যাকএন্ড সার্ভারে সংযোগ পাওয়া যাচ্ছে না। কী ম্যানেজার, চ্যাট স্টুডিও, রেন্ডার, TTS ও জব চালানোর জন্য ব্যাকএন্ড প্রয়োজন। এই পাতার বিষয়বস্তু আপনি ব্যাকএন্ড ছাড়াই দেখতে পারেন।')
   }
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
   return res.json()
