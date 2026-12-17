@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
+import { getBackendUrl, setBackendUrl } from '../lib/mode'
 
 const BACKEND_NOTE = 'ব্যাকএন্ড সার্ভার ছাড়া ইন্টিগ্রেশন সংযোগ ও MCP টুল ব্যবহার করা যাবে না।'
 
 export default function Integrations() {
+  const [backendUrl, setBackendUrlState] = useState(getBackendUrl())
   const [connectors, setConnectors] = useState<any[]>([])
   const [msg, setMsg] = useState('')
 
@@ -19,6 +21,14 @@ export default function Integrations() {
     <div>
       <h2>ইন্টিগ্রেশন (Integrations)</h2>
       {msg && <div className="card" style={{ color: '#f88' }}>{msg}</div>}
+      <div className="card">
+        <h3>ব্যাকএন্ড URL (ঐচ্ছিক)</h3>
+        <p style={{fontSize:12,color:'#888'}}>খালি রাখলে ব্রাউজার মোড (লোকাল) চলবে। URL দিলে সেই সার্ভার ব্যবহার হবে।</p>
+        <div className="row">
+          <input value={backendUrl} onChange={e => setBackendUrlState(e.target.value)} placeholder="https://your-server.example.com" />
+          <button onClick={() => { setBackendUrl(backendUrl); setMsg('সংরক্ষিত। পৃষ্ঠা রিলোড করুন।') }}>সংরক্ষণ</button>
+        </div>
+      </div>
 
       <div className="card" style={{ background: '#1a1a2a', border: '1px solid #2a2a4a' }}>
         <h3>সততার নোট</h3>
